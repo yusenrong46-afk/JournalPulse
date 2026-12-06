@@ -108,7 +108,9 @@ returning 201. Cause and fix: Decision 13.
 ## Findings
 
 1. **Next.js 16.4.3 is affected by GHSA-mfr8-8qww-v76h and GHSA-vc7v-qv4w-wrv8** (fixed in
-   16.4.6). Not changed here; see Needs Thomas.
+   16.4.6). Resolved on 2026-12-05: PR #14 pinned `next` and `eslint-config-next` at 16.4.6
+   (`npm audit`: 0 vulnerabilities) and was merged into `main`, then into this branch. The
+   hosted site keeps the old version until the next production deploy (step 4).
 2. **Detection of a database outage takes about 35 s** because `/ready` caches its probe for 30 s
    ([INCIDENT_DRILL.md](../docs/INCIDENT_DRILL.md)). Acceptable for an hourly check; recorded.
 3. **A save during a database outage waits 15 s** before the 503 (the API's database client
@@ -129,4 +131,4 @@ returning 201. Cause and fix: Decision 13.
 | 4 | Enable the demo in Vercel and deploy production | 5 min | Project → Settings → Environment Variables (Production): `JOURNALPULSE_DEMO_ENABLED=true` (optional `NEXT_PUBLIC_JOURNALPULSE_DEMO_ENABLED=true`, `JOURNALPULSE_DEMO_CREATION_LIMIT_PER_HOUR=20`), then `vercel deploy --prod` from `main`. Full steps: [DEPLOY_DEMO.md](../docs/DEPLOY_DEMO.md) |
 | 5 | Confirm production serves `main` | 1 min | `curl -si https://journalpulse.vercel.app/health \| grep -i x-journalpulse-commit` should print the commit from `git rev-parse origin/main`. If it prints `unknown`, enable Vercel → Settings → Environment Variables → *Automatically expose System Environment Variables* (provides `VERCEL_GIT_COMMIT_SHA`) and redeploy |
 | 6 | Point the hourly check at production (optional) | 2 min | Repository → Settings → Secrets and variables → Actions → Variables: `JOURNALPULSE_PRODUCTION_URL` (defaults to `https://journalpulse.vercel.app`) and `JOURNALPULSE_SUPABASE_HOST`. The check starts after the merge; run it once by hand from Actions → Synthetic check → Run workflow |
-| 7 | Decide on the Next.js upgrade | 15 min | `npm --prefix web install next@16.4.6 eslint-config-next@16.4.6`, then `make gate-l5`; open as its own PR |
+| 7 | ~~Decide on the Next.js upgrade~~ | done | Merged as PR #14 on 2026-12-05 |
