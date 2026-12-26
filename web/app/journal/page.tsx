@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "@/components/nav-icon";
 import { Luna } from "@/components/luna";
 import { resolveLunaMood } from "@/lib/luna-motion";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -144,7 +145,7 @@ function SavedEntry({ entryId, invalid, onDeleted }: {
 
   return (
     <section className="journal-sheet journal-reading" aria-labelledby="saved-entry-heading" aria-busy={opening}>
-      <h2 id="saved-entry-heading" className={entry ? "kicker saved-entry-label" : undefined}>{entry ? "Your saved entry" : "Return to an entry"}</h2>
+      <h2 id="saved-entry-heading" tabIndex={-1} className={entry ? "kicker saved-entry-label" : undefined}>{entry ? "Your saved entry" : "Return to an entry"}</h2>
       {invalid && <p className="note error" role="alert">This entry link is not valid. Choose a saved entry.</p>}
       {error && <p className="note error" role="alert">{error}</p>}
       {opening ? <p role="status">Opening your entry…</p> : entry ? (
@@ -156,6 +157,9 @@ function SavedEntry({ entryId, invalid, onDeleted }: {
           </header>
           <p className="journal-entry-text">{entry.text}</p>
           <div className="journal-entry-actions">
+            <Link className="btn btn-soft" href="/journey">
+              <Icon name="journey" /> Open Journey
+            </Link>
             <button className="btn btn-ghost" disabled={deleting} onClick={() => void remove()}>
               {deleting ? "Deleting…" : "Delete entry"}
             </button>
@@ -283,7 +287,7 @@ function JournalWorkspace() {
       queueMicrotask(() => {
         if (!mounted.current) return;
         setEntries((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
-        setNotice("Entry saved. You can leave it here or ask Luna to reflect.");
+        setNotice("Entry saved.");
         void loadEntries();
       });
     }
@@ -304,23 +308,25 @@ function JournalWorkspace() {
       <header className="page-head">
         <div className="journal-title-row">
           <h1>Your journal</h1>
-          {entries.length > 0 && <a className="entry-count" href="#entries-heading">
-            {entries.length}{hasMore ? "+" : ""} {entries.length === 1 ? "entry" : "entries"}</a>}
+          <a className="journal-browse" href="#entries-heading"><Icon name="journal" /> Saved entries</a>
+          <Link className="journal-journey" href="/journey">Your journey <Icon name="arrow" /></Link>
         </div>
-        <p>Your own words, kept as you wrote them. Reflection is always your choice.</p>
-        <a className="subtle-link journal-jump" href="#entries-heading">Browse saved entries</a>
       </header>
       {error && <p className="note error" role="alert">{error}</p>}
       {notice && <p className="note" role="status">{notice}</p>}
       <div className="journal-layout">
       <section className="journal-archive" aria-labelledby="entries-heading" aria-busy={listLoading}>
-        <h2 id="entries-heading">Saved entries</h2>
-        <Link className="btn btn-soft" href="/journal" scroll={false}>New entry</Link>
+        <h2 id="entries-heading" tabIndex={-1}>Saved entries</h2>
+        {entries.length > 0 && <p className="small muted">{entries.length}{hasMore ? "+" : ""} {entries.length === 1 ? "entry" : "entries"}</p>}
+        <Link className="btn btn-soft" href="/journal#journal-writing">
+          <Icon name="journal" /> {draft ? "Resume draft" : "New entry"}
+        </Link>
         {entries.length === 0 && !listLoading && <p className="muted">Your saved writing will appear here.</p>}
         <ul className="journal-entry-list">
           {entries.map((saved) => (
             <li key={saved.id}>
-              <Link className="journal-entry-link" href={`/journal?entry=${saved.id}`} scroll={false}
+              <Link className="journal-entry-link" href={`/journal?entry=${saved.id}`}
+                onNavigate={() => document.querySelector(".journal-main")?.scrollIntoView()}
                 aria-current={saved.id === selectedId ? "true" : undefined}>
                 <time className="small muted" dateTime={saved.created_at}>{dateLabel(saved.created_at)}</time>
                 <span className="journal-entry-preview">{saved.text.length > 150 ? `${saved.text.slice(0, 150)}…` : saved.text}</span>
@@ -340,23 +346,22 @@ function JournalWorkspace() {
             invalid={Boolean(selectedParameter && !selectedId)} onDeleted={removed} />
           ) : (
         <section className="journal-sheet journal-paper" aria-labelledby="write-heading">
-          <div className="prompt-chips" role="group" aria-label="Optional prompts">
-            {PROMPTS.slice(1).map((item) => (
-              <button key={item} type="button" className="prompt-chip" aria-pressed={prompt === item}
-                onClick={() => setPrompt(prompt === item ? PROMPTS[0] : item)}>{item}</button>
-            ))}
-          </div>
           <header className="journal-sheet-head">
-            <span className="journal-day-wrap"><span className="kicker">{clientTime ? momentLabel() : "\u00a0"}</span>
-              <span className="journal-day">{clientTime ? dayLabel() : "Today"}</span></span>
-            <span className="journal-companion"><Luna mood={draft.trim() ? "listening" : "idle"} size={34} decorative />
-              <h2 id="write-heading">Write at your pace.</h2></span>
+            <div className="journal-day-wrap">
+              <span className="kicker">{clientTime ? momentLabel() : "\u00a0"}</span>
+              <h2 className="journal-day" id="write-heading">{clientTime ? dayLabel() : "Today"}</h2>
+            </div>
+            <span className="journal-privacy"><Icon name="lock" /> Private</span>
           </header>
-          {/* The field keeps one stable accessible name; the chosen prompt is a visible nudge only. */}
-          <label className="journal-prompt" htmlFor="journal-writing">{prompt}</label>
-          <textarea id="journal-writing" aria-label="What would you like to remember?" rows={10} maxLength={5000} value={draft}
+          <div className="journal-inspiration">
+            <label className="journal-prompt" aria-live="polite" htmlFor="journal-writing">{prompt}</label>
+            <button type="button" onClick={() => setPrompt(PROMPTS[(PROMPTS.indexOf(prompt) + 1) % PROMPTS.length])}>
+              Next prompt <Icon name="arrow" />
+            </button>
+          </div>
+          <textarea id="journal-writing" aria-label="What would you like to remember?" rows={8} maxLength={5000} value={draft}
             onChange={(event) => { setDraft(event.target.value); setNotice(null); }}
-            placeholder="Something that happened, a thought that stayed, or how today felt…"
+            placeholder="Start writing…"
             aria-describedby="journal-save-note journal-length" />
           <div className="journal-sheet-foot">
             <p id="journal-length" className="small muted">
@@ -368,8 +373,7 @@ function JournalWorkspace() {
             </button>
           </div>
           <p id="journal-save-note" className="small muted journal-save-note">
-            Saving keeps your exact words until you delete the entry, even if temporary chat text is turned off.
-            AI is optional. Saved entries keep their original wording.
+            Saving keeps your exact words until you delete this entry. Sharing with Luna is optional.
           </p>
           <p className="small muted" role={draftVolatile ? "status" : undefined}>{draftVolatile ? VOLATILE_DRAFT_NOTE : TAB_DRAFT_NOTE}</p>
           {draft && <button className="btn btn-ghost" type="button" onClick={() => {
