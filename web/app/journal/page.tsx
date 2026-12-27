@@ -315,31 +315,6 @@ function JournalWorkspace() {
       {error && <p className="note error" role="alert">{error}</p>}
       {notice && <p className="note" role="status">{notice}</p>}
       <div className="journal-layout">
-      <section className="journal-archive" aria-labelledby="entries-heading" aria-busy={listLoading}>
-        <h2 id="entries-heading" tabIndex={-1}>Saved entries</h2>
-        {entries.length > 0 && <p className="small muted">{entries.length}{hasMore ? "+" : ""} {entries.length === 1 ? "entry" : "entries"}</p>}
-        <Link className="btn btn-soft" href="/journal#journal-writing">
-          <Icon name="journal" /> {draft ? "Resume draft" : "New entry"}
-        </Link>
-        {entries.length === 0 && !listLoading && <p className="muted">Your saved writing will appear here.</p>}
-        <ul className="journal-entry-list">
-          {entries.map((saved) => (
-            <li key={saved.id}>
-              <Link className="journal-entry-link" href={`/journal?entry=${saved.id}`}
-                onNavigate={() => document.querySelector(".journal-main")?.scrollIntoView()}
-                aria-current={saved.id === selectedId ? "true" : undefined}>
-                <time className="small muted" dateTime={saved.created_at}>{dateLabel(saved.created_at)}</time>
-                <span className="journal-entry-preview">{saved.text.length > 150 ? `${saved.text.slice(0, 150)}…` : saved.text}</span>
-                <span className="small journal-entry-open">Read entry</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {listLoading && <p role="status">Loading entries…</p>}
-        {hasMore && <button className="btn btn-soft" disabled={listLoading}
-          onClick={() => void loadEntries(entries.length)}>Load older entries</button>}
-        {error && !listLoading && <button className="btn btn-ghost" onClick={() => void loadEntries()}>Reload entries</button>}
-      </section>
         <div className="journal-main">
           {selectedParameter ? (
           <SavedEntry key={selectedParameter ?? "empty"} entryId={selectedId}
@@ -382,6 +357,31 @@ function JournalWorkspace() {
         </section>
           )}
         </div>
+      <section className="journal-archive" aria-labelledby="entries-heading" aria-busy={listLoading}>
+        <h2 id="entries-heading" tabIndex={-1}>Saved entries</h2>
+        {entries.length > 0 && <p className="small muted">{entries.length}{hasMore ? "+" : ""} {entries.length === 1 ? "entry" : "entries"}</p>}
+        <Link className="btn btn-soft" href="/journal#journal-writing">
+          <Icon name="journal" /> {draft ? "Resume draft" : "New entry"}
+        </Link>
+        {entries.length === 0 && !listLoading && <p className="muted">Your saved writing will appear here.</p>}
+        <ul className="journal-entry-list">
+          {entries.map((saved) => (
+            <li key={saved.id}>
+              <Link className="journal-entry-link" href={`/journal?entry=${saved.id}`}
+                onNavigate={() => document.querySelector(".journal-main")?.scrollIntoView()}
+                aria-current={saved.id === selectedId ? "true" : undefined}>
+                <time className="small muted" dateTime={saved.created_at}>{dateLabel(saved.created_at)}</time>
+                <span className="journal-entry-preview">{saved.text.length > 150 ? `${saved.text.slice(0, 150)}…` : saved.text}</span>
+                <span className="small journal-entry-open">Read entry</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {listLoading && <p role="status">Loading entries…</p>}
+        {hasMore && <button className="btn btn-soft" disabled={listLoading}
+          onClick={() => void loadEntries(entries.length)}>Load older entries</button>}
+        {error && !listLoading && <button className="btn btn-ghost" onClick={() => void loadEntries()}>Reload entries</button>}
+      </section>
       </div>
     </div>
   );
