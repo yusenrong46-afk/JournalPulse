@@ -413,6 +413,24 @@ test("saved writing appears in Journey and links back to the original entry", as
   await editor.fill(text);
   await page.reload();
   await expect(editor).toHaveValue(text);
+
+  const prompt = page.getByRole("button", { name: "Next prompt" });
+  await prompt.focus();
+  await page.keyboard.press("Tab");
+  await expect(editor).toBeFocused();
+  const discard = page.getByRole("button", { name: "Discard draft" });
+  await discard.focus();
+  await page.keyboard.press("Tab");
+  const resume = page.getByRole("link", { name: "Resume draft" });
+  await expect(resume).toBeFocused();
+  const header = page.locator(".nook-navigation");
+  if (await header.isVisible()) {
+    await expect.poll(async () => {
+      const above = (await header.boundingBox())!;
+      return (await resume.boundingBox())!.y - (above.y + above.height);
+    }).toBeGreaterThan(0);
+  }
+
   await page.getByRole("button", { name: "Save entry" }).click();
   await expect(page.locator(".journal-entry-text").first()).toBeVisible();
   await page.getByRole("link", { name: "Open Journey" }).click();

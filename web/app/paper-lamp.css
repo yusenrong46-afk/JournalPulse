@@ -247,7 +247,10 @@
 .paper-lamp .chat-panel section[aria-label='Find another activity'] label.row input { flex: 0 0 18px; margin-top: 4px; }
 .paper-lamp .chat-panel section[aria-label='Find another activity'] article h3 { font-family: var(--serif); font-weight: 480; font-size: 20px; }
 
-/* ---------- Journal: a page, not a form ---------- */
+/* Keep focused journal controls clear of the sticky desktop header and mobile tabs. */
+html:has(.journal-page) { scroll-padding-block: 76px; }
+
+/* ---------- Journal ---------- */
 .paper-lamp .journal-page { width: min(100%, 1120px); }
 .paper-lamp .journal-layout {
   grid-template-columns: minmax(0, 1fr) minmax(230px, 27%);
@@ -279,7 +282,7 @@
 }
 .paper-lamp .journal-entry-preview { font-family: var(--serif); font-size: 17px; color: var(--ink); -webkit-line-clamp: 2; }
 .paper-lamp .journal-entry-open { display: none; }
-.paper-lamp .journal-main { grid-column: 1; grid-row: 1; min-width: 0; scroll-margin-top: 80px; background: #fffef9; border-radius: 20px; }
+.paper-lamp .journal-main { grid-column: 1; grid-row: 1; min-width: 0; background: #fffef9; border-radius: 20px; }
 
 .paper-lamp .journal-sheet {
   display: grid;
@@ -511,7 +514,6 @@
   .paper-lamp .journal-entry-list { max-height: none; }
   .journal-browse { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; }
   .journal-journey { display: none; }
-  #entries-heading { scroll-margin-top: 80px; }
   .paper-lamp .journal-sheet { padding: 22px 20px 20px; border-radius: 18px; }
   .paper-lamp .journal-day { font-size: 22px; }
   .paper-lamp .journal-main textarea { font-size: 18.5px; min-height: 260px; }
