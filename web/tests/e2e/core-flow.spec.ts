@@ -391,6 +391,55 @@ test("journey grows a plant for each check-in and names what helped", async ({ p
   await expect(page.locator(".entry .chips").getByText("Tired", { exact: true })).toBeVisible();
 });
 
+test("saved writing appears in Journey and links back to the original entry", async ({ page }) => {
+  await seed(page);
+  const text = "I made time for a quiet walk.\nI want to remember the first snow.";
+  const entries: { id: string; created_at: string; text: string }[] = [];
+  await page.route(`${API}/**`, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/v1/journal/entries" && route.request().method() === "POST") {
+      const input = route.request().postDataJSON();
+      const entry = { id: input.client_request_id, created_at: "2026-12-21T20:00:00Z", text: input.text };
+      entries.unshift(entry);
+      return fulfilJson(route, entry, 201);
+    }
+    if (path === "/v1/journal/entries") return fulfilJson(route, { limit: 3, offset: 0, items: entries });
+    if (path === `/v1/journal/entries/${entries[0]?.id}`) return fulfilJson(route, entries[0]);
+    return fulfilJson(route, { items: [] });
+  });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Write a journal entry" }).click();
+  const editor = page.getByRole("textbox", { name: "What would you like to remember?" });
+  await editor.fill(text);
+  await page.reload();
+  await expect(editor).toHaveValue(text);
+
+  const prompt = page.getByRole("button", { name: "Next prompt" });
+  await prompt.focus();
+  await page.keyboard.press("Tab");
+  await expect(editor).toBeFocused();
+  const discard = page.getByRole("button", { name: "Discard draft" });
+  await discard.focus();
+  await page.keyboard.press("Tab");
+  const resume = page.getByRole("link", { name: "Resume draft" });
+  await expect(resume).toBeFocused();
+  const header = page.locator(".nook-navigation");
+  if (await header.isVisible()) {
+    await expect.poll(async () => {
+      const above = (await header.boundingBox())!;
+      return (await resume.boundingBox())!.y - (above.y + above.height);
+    }).toBeGreaterThan(0);
+  }
+
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(page.locator(".journal-entry-text").first()).toBeVisible();
+  await page.getByRole("link", { name: "Open Journey" }).click();
+  const writing = page.getByRole("region", { name: "Recent writing" });
+  await expect(writing.getByRole("link", { name: /quiet walk/ })).toBeVisible();
+  await writing.getByRole("link", { name: /quiet walk/ }).click();
+  expect(await page.locator(".journal-entry-text").first().textContent()).toBe(text);
+});
+
 test("the main navigation has three calm destinations", async ({ page }) => {
   await seed(page);
   await page.route(`${API}/**`, (route) => fulfilJson(route, { items: [] }));

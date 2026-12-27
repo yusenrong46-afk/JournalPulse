@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
-import { Luna } from "@/components/luna";
+import { Icon } from "@/components/nav-icon";
+import { listJournalEntries } from "@/lib/journal";
+import { useJournalSave } from "@/lib/journal-save";
+import type { JournalEntry } from "@/lib/journal-types";
 import { MoonMark } from "@/components/moon-mark";
 import { moonDays } from "@/lib/moon-days";
 import { apiRequest } from "@/lib/api";
@@ -35,6 +38,60 @@ function activityWasTried(item: ActivityHistoryItem) {
 
 function matchesQuery(query: string, ...values: (string | null | undefined)[]) {
   return values.filter(Boolean).join(" ").toLowerCase().includes(query);
+}
+
+function RecentWriting() {
+  const { status } = useJournalSave();
+  const [entries, setEntries] = useState<JournalEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  // A save can finish after navigation. Read the current list again instead of
+  // merging the last receipt, which may already refer to a deleted entry.
+  useEffect(() => {
+    let active = true;
+    listJournalEntries(0, 3).then(({ items }) => {
+      if (active) {
+        setEntries(items);
+        setFailed(false);
+      }
+    }).catch(() => {
+      if (active) setFailed(true);
+    });
+    return () => { active = false; };
+  }, [status, attempt]);
+
+  return (
+    <section className="recent-writing" aria-labelledby="writing-heading">
+      <div className="writing-heading">
+        <h2 id="writing-heading">Recent writing</h2>
+        <Link href="/journal">Open journal <Icon name="arrow" /></Link>
+      </div>
+      {status === "saving" && <p role="status">Saving your entry…</p>}
+      {failed ? (
+        <p role="status">Your entries couldn’t load. <button className="btn btn-soft" onClick={() => {
+          setFailed(false);
+          setEntries(null);
+          setAttempt((value) => value + 1);
+        }}>Try again</button></p>
+      ) : !entries ? (
+        <p role="status">Loading entries…</p>
+      ) : entries.length ? (
+        <ul className="writing-list">
+          {entries.map((entry) => (
+            <li key={entry.id}>
+              <Link href={`/journal?entry=${entry.id}`}>
+                <time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString(undefined, {
+                  month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
+                })}</time>
+                <span>{entry.text.slice(0, 150)}{entry.text.length > 150 && "…"}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : status !== "saving" && <p className="muted">Save a journal entry to see it here.</p>}
+    </section>
+  );
 }
 
 export default function JourneyPage() {
@@ -157,15 +214,21 @@ export default function JourneyPage() {
 
   const fortnight = moonDays(reflections.map((item) => item.created_at), activities.map((item) => item.reported_at), 14);
 
+  const introduction = (
+    <>
+      <header className="page-head"><h1>Your journey</h1></header>
+      <RecentWriting />
+    </>
+  );
+
   if (!loading && !error && !activitiesFailed && reflections.length === 0 && activities.length === 0) {
     return (
-      <div className="page">
-        <header className="page-head"><h1>Your journey</h1></header>
-        <section className="card center">
-          <Luna mood="checkin" size={120} />
-          <h2>A little space to look back.</h2>
-          <p className="muted">Your reflections and activity check-ins will gather here. There’s no pace to keep.</p>
-          <Link className="btn btn-primary" href="/talk">Talk with Luna</Link>
+      <div className="page page-wide journey-page">
+        {introduction}
+        <section className="stack">
+          <h2>Your check-ins</h2>
+          <p className="muted">Your reflections and activity check-ins will gather here.</p>
+          <Link className="btn btn-soft" href="/talk">Talk with Luna</Link>
         </section>
       </div>
     );
@@ -173,18 +236,14 @@ export default function JourneyPage() {
 
   return (
     <div className="page page-wide journey-page">
-      <header className="page-head">
-        <h1>Your journey</h1>
-        <p>A quiet look at what you’ve felt, tried, and found helpful.</p>
-      </header>
-
+      {introduction}
       {error && <p className="note error" role="status">Some of your journey couldn’t load. The history available is shown below; nothing was changed.</p>}
       {deleteError && <p className="note error" role="alert">That check-in couldn’t be deleted. Please try again.</p>}
 
       <section className="moon-calendar" aria-labelledby="calendar-heading">
         <div className="moon-calendar-head">
           <h2 id="calendar-heading">Last two weeks</h2>
-          <span className="small muted">a mark for each day you showed up</span>
+          <span className="small muted">reflections and activity check-ins</span>
         </div>
         {loading ? (
           <div className="skeleton" role="status" aria-label="Loading your journey" />

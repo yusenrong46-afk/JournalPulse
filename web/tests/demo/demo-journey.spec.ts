@@ -79,6 +79,9 @@ test("the demo journey works with fictional data, AI off and no outside requests
   // 5. See it in Journey.
   await page.goto("/journey/");
   await expect(page.getByText(/1 rating · 1 rated helpful/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Recent writing" }).getByRole("link", {
+    name: /A short walk after lunch cleared my head/,
+  })).toBeVisible();
   await expect(banner).toContainText(LABEL);
   await page.screenshot({ path: path.join(DOCS, "03-journey.png") });
 

@@ -18,6 +18,7 @@ beforeEach(() => {
   }));
   vi.mocked(apiRequest).mockReset().mockImplementation(async (path, options) => {
     if (options?.method === "DELETE") return;
+    if (path.startsWith("/v1/journal/entries")) return { items: [] };
     if (path.startsWith("/v1/activity-history")) return { items: [] };
     if (path.startsWith("/v1/reflections")) return { items: records };
     if (path === "/v1/outcomes") return { items: records.map((record) => ({ decision_id: record.decision.decision_id, completed: true, helpfulness: 4 })) };

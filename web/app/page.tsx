@@ -104,11 +104,15 @@ export default function HomePage() {
           {time ? new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : "\u00a0"}</span>
         <h1 id="home-greeting">{time ? greeting(time) : "Hello"}</h1>
         <p>{pending && minutesLeft <= 0 ? "I’ve been wondering how your small step went." : "How are you arriving today?"}</p>
-        <Link className="btn btn-primary btn-big" href="/talk">
-          {openChat ? "Continue with Luna" : "Talk with Luna"}
+        <Link className="btn btn-primary btn-big" href="/journal">
+          <Icon name="journal" /> Write a journal entry
         </Link>
         <div className="home-paths">
-          <Link href="/journal"><Icon name="journal" /><span><strong>Write a journal entry</strong><small>Make room for what’s on your mind.</small></span><Icon name="arrow" /></Link>
+          <Link href="/talk" aria-label={openChat ? "Continue with Luna" : "Talk with Luna"}>
+            <Icon name="chat" />
+            <span><strong>{openChat ? "Continue with Luna" : "Talk with Luna"}</strong><small>Talk through what’s on your mind.</small></span>
+            <Icon name="arrow" />
+          </Link>
           <Link href="/discover"><Icon name="explore" /><span><strong>Explore useful resources</strong><small>Find a small place to begin.</small></span><Icon name="arrow" /></Link>
         </div>
       </section>
