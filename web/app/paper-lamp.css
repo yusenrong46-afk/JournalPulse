@@ -535,6 +535,11 @@ html:has(.journal-page) { scroll-padding-block: 76px; }
   .paper-lamp .journey-page .stat strong { font-size: 30px; }
 }
 
+/* Reserve the second line when the local greeting replaces Hello on phones. */
+@media (max-width: 440px) {
+  .paper-lamp .hero h1 { min-block-size: 2lh; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .paper-lamp *, .paper-lamp *::before, .paper-lamp *::after { animation: none !important; transition: none !important; }
 }

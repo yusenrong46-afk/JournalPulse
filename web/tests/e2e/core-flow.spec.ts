@@ -409,6 +409,7 @@ test("saved writing appears in Journey and links back to the original entry", as
   });
   await page.goto("/");
   await page.getByRole("link", { name: "Write a journal entry" }).click();
+  await expect(page).toHaveURL(/journal/);
   const editor = page.getByRole("textbox", { name: "What would you like to remember?" });
   await editor.fill(text);
   await page.reload();
