@@ -440,6 +440,41 @@ test("saved writing appears in Journey and links back to the original entry", as
   expect(await page.locator(".journal-entry-text").first().textContent()).toBe(text);
 });
 
+test("keyboard navigation leads from the archive to the selected entry’s actions", async ({ page, isMobile }) => {
+  await seed(page);
+  const entry = {
+    id: "30000000-0000-4000-8000-000000000002",
+    created_at: "2026-12-21T20:00:00Z",
+    text: "Watching the first snow.",
+  };
+  await page.route(`${API}/**`, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/v1/journal/entries") return fulfilJson(route, { limit: 50, offset: 0, items: [entry] });
+    if (path === `/v1/journal/entries/${entry.id}`) return fulfilJson(route, entry);
+    return fulfilJson(route, { items: [] });
+  });
+  await page.goto("/journal/");
+  const shortcut = page.getByRole("link", { name: "Saved entries" });
+  if (isMobile) {
+    await expect(shortcut).toBeVisible();
+    await shortcut.press("Enter");
+    await expect(page.getByRole("heading", { name: "Saved entries" })).toBeInViewport();
+  } else {
+    await expect(shortcut).toBeHidden();
+  }
+
+  const archived = page.getByRole("link", { name: /Watching the first snow/ });
+  // Reopening the active entry must work even though the URL doesn't change.
+  for (let visit = 0; visit < 2; visit++) {
+    await archived.press("Enter");
+    const heading = page.getByRole("heading", { name: "Your saved entry" });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Open Journey" })).toBeFocused();
+  }
+});
+
 test("the main navigation has three calm destinations", async ({ page }) => {
   await seed(page);
   await page.route(`${API}/**`, (route) => fulfilJson(route, { items: [] }));

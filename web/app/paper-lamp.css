@@ -252,6 +252,7 @@ html:has(.journal-page) { scroll-padding-block: 76px; }
 
 /* ---------- Journal ---------- */
 .paper-lamp .journal-page { width: min(100%, 1120px); }
+.journal-browse { display: none; }
 .paper-lamp .journal-layout {
   grid-template-columns: minmax(0, 1fr) minmax(230px, 27%);
   background: #e6ebdf;
@@ -673,7 +674,6 @@ body { background: var(--ivory) !important; }
 
 /* ---------- Journal ---------- */
 .journal-title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.journal-browse { display: none; }
 .journal-day-wrap { display: grid; gap: 8px; }
 .paper-lamp .journal-sheet-foot .unsaved { color: var(--amber-ink); font-weight: 600; }
 .saved-stamp { width: 60px; height: 60px; border-radius: 50%; border: 1.5px solid #B07A35; color: var(--amber-ink); display: grid; place-items: center;

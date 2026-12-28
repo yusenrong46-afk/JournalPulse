@@ -202,6 +202,12 @@ function SavedEntry({ entryId, invalid, onDeleted }: {
   );
 }
 
+function focusSavedEntry() {
+  const heading = document.getElementById("saved-entry-heading");
+  heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({ block: "start" });
+}
+
 function JournalWorkspace() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -221,6 +227,14 @@ function JournalWorkspace() {
   const clientTime = useTimeOfDay();
   const listGeneration = useRef(0);
   const mounted = useRef(true);
+  const archiveTarget = useRef<string | null>(null);
+
+  // Wait for the keyed reading pane to mount. A save or a deep link should
+  // not move focus on behalf of an earlier archive selection.
+  useEffect(() => {
+    if (selectedId && archiveTarget.current === selectedId) focusSavedEntry();
+    archiveTarget.current = null;
+  }, [selectedId]);
 
   useEffect(() => {
     mounted.current = true;
@@ -368,7 +382,11 @@ function JournalWorkspace() {
           {entries.map((saved) => (
             <li key={saved.id}>
               <Link className="journal-entry-link" href={`/journal?entry=${saved.id}`}
-                onNavigate={() => document.querySelector(".journal-main")?.scrollIntoView()}
+                scroll={false}
+                onNavigate={() => {
+                  if (saved.id === selectedId) focusSavedEntry();
+                  else archiveTarget.current = saved.id;
+                }}
                 aria-current={saved.id === selectedId ? "true" : undefined}>
                 <time className="small muted" dateTime={saved.created_at}>{dateLabel(saved.created_at)}</time>
                 <span className="journal-entry-preview">{saved.text.length > 150 ? `${saved.text.slice(0, 150)}…` : saved.text}</span>
